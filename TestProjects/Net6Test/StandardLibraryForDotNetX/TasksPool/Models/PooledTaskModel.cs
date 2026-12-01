@@ -44,20 +44,22 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             }
         }
 
-        public async Task<bool> Start(CancellationToken token = default)
+        public async Task<bool> SetupAsync(CancellationToken token = default)
         {
-            lock (_locker)
+            token.ThrowIfCancellationRequested();
+            if (!(WorkingStatus == ThreadStatus.None))
             {
-                if (_WorkingStatus != ThreadStatus.None)
-                {
-                    return false;
-                }
-                _WorkingStatus = ThreadStatus.InProgress;
+                return false;
             }
 
-            DistributeCTS = new CancellationTokenSource();
-            DistributeTask = Task.Run(() => DistributeAsync(DistributeCTS.Token), token);
-            _stpRegistration = token.Register(() => Stop());
+            lock (_locker)
+            {
+                DistributeCTS = new CancellationTokenSource();
+                DistributeTask = Task.Run(() => DistributeAsync(DistributeCTS.Token), token);
+                _stpRegistration = token.Register(() => Stop());
+
+                _WorkingStatus = ThreadStatus.InProgress;
+            }
             return await Task.FromResult(true);
         }
         private async Task DistributeAsync(CancellationToken token)
@@ -84,18 +86,22 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             }
             lock (_locker)
             {
-                _WorkingStatus = ThreadStatus.None;
+                if ((_WorkingStatus & ThreadStatus.Disposed) == 0)
+                    _WorkingStatus = ThreadStatus.None;
             }
         }
         public void Stop()
         {
             lock (_locker)
             {
-                if (_WorkingStatus == ThreadStatus.Disposed || _WorkingStatus == ThreadStatus.None)
+                if (
+                    (_WorkingStatus & ThreadStatus.Disposed) > 0
+                    || (_WorkingStatus & ThreadStatus.InProgress) == 0
+                    )
                 {
                     return;
                 }
-                _WorkingStatus = ThreadStatus.Disposed;
+                _WorkingStatus = ThreadStatus.Disposing;
             }
             Clear();
         }
@@ -104,6 +110,10 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
 
         public void Dispose()
         {
+            lock (_locker)
+            {
+                _WorkingStatus = ThreadStatus.Disposed;
+            }
             Clear();
         }
         private void Clear()
@@ -118,6 +128,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
     {
         None = 0,
         InProgress = 1,
-        Disposed = 2,
+        Disposing = 2,
+        Disposed = 4,
     }
 }

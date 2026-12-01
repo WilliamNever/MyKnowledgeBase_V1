@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Logging;
 using StandardLibraryForDotNetX.TasksPool.Models;
+using System.Collections.Concurrent;
 
 namespace Net6Test.TestGroups
 {
@@ -14,14 +15,16 @@ namespace Net6Test.TestGroups
             }
 
             var cs = new CancellationTokenSource();
-            foreach (var worker in workers) {
-                var rsl = await worker.Start(cs.Token);
+            foreach (var worker in workers)
+            {
+                var rsl = await worker.SetupAsync(cs.Token);
             }
             for (int i = 0; i < 10; i++)
             {
                 PledWrokTsk.AddSeeds(new List<string> { i.ToString() });
             }
-            foreach (var worker in workers) {
+            foreach (var worker in workers)
+            {
                 worker.ToWork();
             }
             await Task.Delay(10 * 1000);
@@ -42,9 +45,64 @@ namespace Net6Test.TestGroups
             await Task.Delay(10 * 1000);
             cs.Cancel();
         }
+
+        public static async Task YieldCollection_Test()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                Seeds.Enqueue($"A - {i}");
+            }
+
+            //await foreach (var sd in GetCQ(Seeds, 3))
+            //{
+            //    Console.WriteLine($"Result - {sd}");
+            //}
+            //await Task.Delay(10 * 1000);
+
+            var tsk1 = Parallel.ForEachAsync(GetCQ(Seeds), new ParallelOptions { MaxDegreeOfParallelism = 1 }, async (ts, token) =>
+            {
+                Console.WriteLine($"CQ 1 - {ts}");
+                await ValueTask.CompletedTask;
+            });
+            var tsk2 = Parallel.ForEachAsync(GetCQ(Seeds), new ParallelOptions { MaxDegreeOfParallelism = 2 }, async (ts, token) =>
+            {
+                Console.WriteLine($"CQ 2 - {ts}");
+                await ValueTask.CompletedTask;
+            });
+
+            await Task.WhenAll(tsk1, tsk2);
+        }
+
+        private static ConcurrentQueue<string> Seeds = new ConcurrentQueue<string>();
+
+        private static async IAsyncEnumerable<string> GetCQ(ConcurrentQueue<string> strings)
+        {
+            while (strings.TryDequeue(out var result))
+            {
+                yield return await Task.FromResult(result);
+            }
+        }
+
+        public static async Task Test_v2()
+        {
+            var cs = new CancellationTokenSource();
+            var worker = new PledWrokTsk(new ILogger());
+            var rsl = await worker.SetupAsync(cs.Token);
+
+            for (int i = 0; i < 10; i++)
+            {
+                PledWrokTsk.AddSeeds(new List<string> { i.ToString() });
+            }
+            worker.ToWork();
+            
+            await Task.Delay(6 * 1000);
+            await Task.Delay(10 * 1000);
+            cs.Cancel();
+            worker.Stop();
+        }
     }
 
-    public class PledWrokTsk : PooledTaskModel<string>
+    public class PledWrokTsk : PooledTaskModel_SeparateChildrenTasks<string>
     {
         public PledWrokTsk(ILogger<PledWrokTsk> logger) : base(logger)
         {
@@ -53,8 +111,9 @@ namespace Net6Test.TestGroups
         protected override async Task WorkingProcessAsync(string seed, CancellationToken token)
         {
             Console.WriteLine($"Enter #{Id}");
-            await Task.Delay(3 * 1000, token);
-            Console.WriteLine($"Seed - {seed}");
+            await Task.Delay(10 * 1000, token);
+            token.ThrowIfCancellationRequested();
+            Console.WriteLine($"Seed - {seed} - {DateTime.Now}");
             Console.WriteLine($"Exit #{Id}");
         }
     }
