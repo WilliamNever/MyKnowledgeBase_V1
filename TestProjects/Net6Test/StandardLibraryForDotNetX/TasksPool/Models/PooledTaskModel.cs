@@ -102,8 +102,8 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                     return;
                 }
                 _WorkingStatus = ThreadStatus.Disposing;
+                Clear();
             }
-            Clear();
         }
 
         protected abstract Task WorkingProcessAsync(T seed, CancellationToken token);
