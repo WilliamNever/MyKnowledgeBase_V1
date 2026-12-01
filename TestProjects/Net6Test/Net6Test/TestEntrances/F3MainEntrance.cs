@@ -19,7 +19,9 @@ namespace Net6Test.TestEntrances
 
             //await SemaphoreSlim_Test.SemaphoreSlim_MaxCount_Test();
 
-            await ThreadTasksTest.TaskCompletionSource_Text();
+            //await ThreadTasksTest.TaskCompletionSource_Text();
+
+            await PooledTaskModelT_Test.Test_v1();
 
 
             //await base.MainRunAsync();

@@ -1,4 +1,5 @@
-﻿using Net6Test.Models;
+﻿using Microsoft.Identity.Client;
+using Net6Test.Models;
 using StandardLibraryForDotNetX.FunctionalEntryModels;
 using System.Collections.Concurrent;
 
@@ -922,6 +923,13 @@ namespace Net6Test.TestGroups
         }
         public async static Task TaskCompletionSource_Text()
         {
+            var ts = new CancellationTokenSource();
+            var nts = ts;
+            var tk = ts.Token;
+            ts.Cancel();
+
+            ts = new CancellationTokenSource();
+            var ntk = ts.Token;
             /*
              * There are some differences from the options of TaskCreationOptions.
              * Please choose the right one in using.
@@ -932,17 +940,60 @@ namespace Net6Test.TestGroups
                 //TaskCreationOptions.AttachedToParent
                 );
 
+
+            //try
+            //{
+            //    startSignal.SetCanceled();
+            //}
+            //catch (Exception ex)
+            //{ 
+            //}
+
+            var IsSet = startSignal.TrySetResult(false);
+            await Task.Run(async () =>
+            {
+                Console.WriteLine($"Pre-Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+            });
+
+            
+
+            //IsSet = startSignal.TrySetResult(false);
+            //IsSet = startSignal.TrySetResult(false);
+            //startSignal = new TaskCompletionSource<bool>(
+            //    TaskCreationOptions.RunContinuationsAsynchronously);
+
+           var Re_IsSet = startSignal.TrySetResult(true);
+
+            var ix = 5;
+
             _ = Task.Run(async () =>
             {
                 Console.WriteLine($"Enter delay - {DateTime.Now}");
-                await Task.Delay(3000);
+                for (var i = 0; i < ix; i++)
+                {
+                    await Task.Delay(1000);
+                    Console.WriteLine($"In Delay Loop - {i}");
+                }
                 Console.WriteLine($"Exit delay - {DateTime.Now}");
-                startSignal.TrySetResult(false);
-                Console.WriteLine($"Exit delay - 1 - {DateTime.Now}");
+                var IsSet = startSignal.TrySetResult(false);
+                Console.WriteLine($"Exit delay - {IsSet} - {DateTime.Now}");
             });
-            Console.WriteLine($"Enter main delay - {DateTime.Now}");
-            var shouldRun = await startSignal.Task.ConfigureAwait(false);
-            Console.WriteLine($"Enter in {shouldRun} - {DateTime.Now}");
+            var ts1 = Task.Run(async () =>
+            {
+                Console.WriteLine($"Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Enter 1 in {shouldRun} - {DateTime.Now}");
+            });
+            var ts2 = Task.Run(async () =>
+            {
+                Console.WriteLine($"Enter main2 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Enter 2 in {shouldRun} - {DateTime.Now}");
+            });
+
+            await Task.WhenAll(ts1 , ts2);
         }
 
 
