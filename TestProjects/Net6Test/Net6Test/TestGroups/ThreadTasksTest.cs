@@ -12,8 +12,8 @@ namespace Net6Test.TestGroups
             Action cb = () => { Console.WriteLine($"Infors"); };
             CancellationTokenSource cts = new CancellationTokenSource();
             var nCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
-
-            //cts.Cancel();
+            var ctrs = nCts.Token.Register(cb);
+            cts.Cancel();
 
             nCts.Cancel();
             nCts.Dispose();
@@ -1001,16 +1001,16 @@ namespace Net6Test.TestGroups
         {
             CancellationTokenRegistration rgis1;
             CancellationTokenRegistration rgis = new CancellationTokenRegistration();
-            var act = () => { Console.WriteLine($"Cancel called."); rgis.Dispose(); };
-            var act1 = () => { Console.WriteLine($"Cancel called 1."); rgis.Dispose(); };
+            var act = () => { Console.WriteLine($"Cancel called."); /*rgis.Dispose();*/ };
+            var act1 = () => { Console.WriteLine($"Cancel called 1."); /*rgis.Dispose();*/ };
             var tks = new CancellationTokenSource();
 
             rgis = tks.Token.Register(act);
-            rgis1 = tks.Token.Register(act);
+            rgis1 = tks.Token.Register(act1);
             Console.WriteLine($"Cancel is in calling.");
             tks.Cancel();
             var unReg = rgis.Unregister();
-            var unReg1 = rgis.Unregister();
+            var unReg1 = rgis1.Unregister();
             rgis.Dispose();
             var tks1 = new CancellationTokenSource();
             rgis = tks1.Token.Register(act1);

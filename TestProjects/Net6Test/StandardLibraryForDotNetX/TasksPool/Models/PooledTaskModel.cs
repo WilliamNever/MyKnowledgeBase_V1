@@ -55,7 +55,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             lock (_locker)
             {
                 DistributeCTS = new CancellationTokenSource();
-                DistributeTask = Task.Run(() => DistributeAsync(DistributeCTS.Token), token);
+                DistributeTask = Task.Run(() => DistributeAsync(DistributeCTS.Token), DistributeCTS.Token);
                 _stpRegistration = token.Register(() => Stop());
 
                 _WorkingStatus = ThreadStatus.InProgress;
@@ -90,7 +90,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                     _WorkingStatus = ThreadStatus.None;
             }
         }
-        public void Stop()
+        public virtual void Stop()
         {
             lock (_locker)
             {

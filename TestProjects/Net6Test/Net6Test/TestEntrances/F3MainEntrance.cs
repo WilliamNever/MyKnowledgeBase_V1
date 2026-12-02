@@ -20,10 +20,12 @@ namespace Net6Test.TestEntrances
             //await SemaphoreSlim_Test.SemaphoreSlim_MaxCount_Test();
 
             //await ThreadTasksTest.TaskCompletionSource_Text();
+            //await ThreadTasksTest.TaskCancellationTokenRegistration_Test();
+            await ThreadTasksTest.CancellationToken_Test();
 
             //await PooledTaskModelT_Test.Test_v1();
             //await PooledTaskModelT_Test.Test_v2();
-            await PooledTaskModelT_Test.YieldCollection_Test();
+            //await PooledTaskModelT_Test.YieldCollection_Test();
 
 
             //await base.MainRunAsync();
