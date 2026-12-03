@@ -11,14 +11,13 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         private ThreadStatus _WorkingStatus = ThreadStatus.None;
         public ThreadStatus WorkingStatus { get { lock (_locker) { return _WorkingStatus; } } }
         private readonly ILogger _logger;
-        private CancellationTokenRegistration _stpRegistration;
         private readonly SemaphoreSlim _slim = new SemaphoreSlim(0, 1);
 
         private readonly static ConcurrentQueue<T> Seeds = new ConcurrentQueue<T>();
         public static bool IfSeedsCleared { get => Seeds.IsEmpty; }
         private Task? DistributeTask;
         private CancellationTokenSource? DistributeCTS;
-        public Task? WorkingTask { get => DistributeTask; }
+        public Task? WorkingTask { get { lock (_locker) { return DistributeTask; } } }
 
         public PooledTaskModel(ILogger<PooledTaskModel<T>> logger)
         {
@@ -32,7 +31,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                 Seeds.Enqueue(seed);
             }
         }
-        public void ToWork()
+        public virtual void ToWork()
         {
             try
             {
@@ -46,29 +45,33 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
 
         public async Task<bool> SetupAsync(CancellationToken token = default)
         {
-            token.ThrowIfCancellationRequested();
-            if (!(WorkingStatus == ThreadStatus.None))
-            {
-                return false;
-            }
-
             lock (_locker)
             {
-                DistributeCTS = new CancellationTokenSource();
-                DistributeTask = Task.Run(() => DistributeAsync(DistributeCTS.Token), DistributeCTS.Token);
-                _stpRegistration = token.Register(() => Stop());
+                if (token.IsCancellationRequested || _WorkingStatus != ThreadStatus.None)
+                {
+                    return false;
+                }
 
+                DistributeCTS = CancellationTokenSource.CreateLinkedTokenSource(token);
+                var workerToken = DistributeCTS.Token;
+                DistributeTask = Task.Run(() => DistributeAsync(workerToken), token);
                 _WorkingStatus = ThreadStatus.InProgress;
+                DistributeCTS.Token.Register(() => ToReleaseSources());
+                return true;
             }
-            return await Task.FromResult(true);
         }
+
+        protected virtual void ToReleaseSources()
+        {
+        }
+
         private async Task DistributeAsync(CancellationToken token)
         {
             while (!token.IsCancellationRequested)
             {
                 try
                 {
-                    if (Seeds.IsEmpty)
+                    if (IfSeedsCleared)
                     {
                         await _slim.WaitAsync(TimeSpan.FromMinutes(5), token);
                     }
@@ -84,34 +87,18 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                     _logger.LogError(ex, ex.Message);
                 }
             }
-            lock (_locker)
-            {
-                if ((_WorkingStatus & ThreadStatus.Disposed) == 0)
-                    _WorkingStatus = ThreadStatus.None;
-            }
-        }
-        public virtual void Stop()
-        {
-            lock (_locker)
-            {
-                if (
-                    (_WorkingStatus & ThreadStatus.Disposed) > 0
-                    || (_WorkingStatus & ThreadStatus.InProgress) == 0
-                    )
-                {
-                    return;
-                }
-                _WorkingStatus = ThreadStatus.Disposing;
-                Clear();
-            }
         }
 
         protected abstract Task WorkingProcessAsync(T seed, CancellationToken token);
 
-        public void Dispose()
+        public virtual void Dispose()
         {
             lock (_locker)
             {
+                if (_WorkingStatus == ThreadStatus.Disposed)
+                {
+                    return;
+                }
                 _WorkingStatus = ThreadStatus.Disposed;
             }
             Clear();
@@ -119,16 +106,14 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         private void Clear()
         {
             DistributeCTS?.Cancel();
-            _stpRegistration.Dispose();
+            DistributeCTS?.Dispose();
         }
     }
 
-    [Flags]
     public enum ThreadStatus
     {
         None = 0,
         InProgress = 1,
-        Disposing = 2,
-        Disposed = 4,
+        Disposed = 2,
     }
 }

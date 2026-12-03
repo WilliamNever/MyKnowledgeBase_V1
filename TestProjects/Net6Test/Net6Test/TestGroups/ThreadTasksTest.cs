@@ -15,6 +15,7 @@ namespace Net6Test.TestGroups
             var ctrs = nCts.Token.Register(cb);
             cts.Cancel();
 
+            //both invoke the next 2 lines, linked token source will be release
             nCts.Cancel();
             nCts.Dispose();
 
@@ -957,14 +958,14 @@ namespace Net6Test.TestGroups
                 Console.WriteLine($"Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
             });
 
-            
+
 
             //IsSet = startSignal.TrySetResult(false);
             //IsSet = startSignal.TrySetResult(false);
             //startSignal = new TaskCompletionSource<bool>(
             //    TaskCreationOptions.RunContinuationsAsynchronously);
 
-           var Re_IsSet = startSignal.TrySetResult(true);
+            var Re_IsSet = startSignal.TrySetResult(true);
 
             var ix = 5;
 
@@ -993,7 +994,7 @@ namespace Net6Test.TestGroups
                 Console.WriteLine($"Enter 2 in {shouldRun} - {DateTime.Now}");
             });
 
-            await Task.WhenAll(ts1 , ts2);
+            await Task.WhenAll(ts1, ts2);
         }
 
 
@@ -1028,6 +1029,61 @@ namespace Net6Test.TestGroups
             Console.WriteLine($"Enter 2");
 
             Console.WriteLine($"Exit SemaphoreSlim Test");
+        }
+
+        public static async Task LinkCancellationToken_Test()
+        {
+            ConcurrentQueue<LnkCTSTestModel> ques = new ConcurrentQueue<LnkCTSTestModel>();
+            var tsk = Task.Run(async () =>
+            {
+                while (true)
+                {
+                    await Task.Delay(150);
+                    ques.TryDequeue(out var _);
+                }
+            });
+
+            CancellationTokenSource ts = new CancellationTokenSource();
+            int i = 0;
+            int countCeilling = 1000;
+            int counter = 0;
+            while (true)
+            {
+                var lnkt = new LnkCTSTestModel(ts.Token);
+                await Task.Delay(10);
+                lnkt.Dispose();
+                if (i > 10)
+                {
+                    ts.Cancel();
+                    break;
+                }
+                ques.Enqueue(lnkt);
+                if (counter > 1000)
+                {
+                    counter = 0;
+                    await Task.Delay(TimeSpan.FromMinutes(2.5));
+                }
+                counter++;
+            }
+        }
+    }
+
+    public class LnkCTSTestModel : IDisposable
+    {
+        private CancellationTokenSource _lnkTs;
+        private Task Tsk;
+        public LnkCTSTestModel(CancellationToken token)
+        {
+            _lnkTs = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Tsk = Task.Run(async () => { 
+                token.ThrowIfCancellationRequested(); 
+                await Task.Delay(100); }, token);
+        }
+
+        public void Dispose()
+        {
+            //_lnkTs.Cancel();
+            //_lnkTs.Dispose();
         }
     }
 }

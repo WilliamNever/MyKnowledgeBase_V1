@@ -40,7 +40,6 @@ namespace Net6Test.TestGroups
             await Task.Delay(15 * 1000);
             foreach (var worker in workers)
             {
-                worker.Stop();
             }
             await Task.Delay(10 * 1000);
             cs.Cancel();
@@ -98,7 +97,6 @@ namespace Net6Test.TestGroups
             await Task.Delay(6 * 1000);
             await Task.Delay(10 * 1000);
             cs.Cancel();
-            worker.Stop();
         }
     }
 
