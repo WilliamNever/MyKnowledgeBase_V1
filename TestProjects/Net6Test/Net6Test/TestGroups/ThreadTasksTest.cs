@@ -1082,8 +1082,11 @@ namespace Net6Test.TestGroups
 
         public void Dispose()
         {
-            //_lnkTs.Cancel();
-            //_lnkTs.Dispose();
+            _lnkTs.Cancel();
+            /*
+             * Linked CancellationTokenSource must be Dispose or it is probable to cause memory leak.
+             */
+            _lnkTs.Dispose();
         }
     }
 }
