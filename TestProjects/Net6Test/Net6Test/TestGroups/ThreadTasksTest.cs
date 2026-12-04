@@ -1068,7 +1068,7 @@ namespace Net6Test.TestGroups
         }
     }
 
-    public class LnkCTSTestModel : IDisposable
+    public class LnkCTSTestModel : IDisposable, IAsyncDisposable
     {
         private CancellationTokenSource _lnkTs;
         private Task Tsk;
@@ -1081,6 +1081,24 @@ namespace Net6Test.TestGroups
         }
 
         public void Dispose()
+        {
+            /*
+             * Clear() or DisposeAsync().AsTask().GetAwaiter().GetResult();
+             * 
+             * Clear() is common Dispose without confirmimg if the working task is Completed.
+             * DisposeAsync() is confirming the working task is Completed.
+             */
+            Clear();
+            //DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Clear();
+            return new ValueTask(Tsk);
+        }
+
+        private void Clear()
         {
             _lnkTs.Cancel();
             /*

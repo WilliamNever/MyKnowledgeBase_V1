@@ -117,6 +117,9 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         private void Clear()
         {
             DistributeCTS?.Cancel();
+            /*
+             * Linked CancellationTokenSource must be Dispose or it is probable to cause memory leak.
+             */
             DistributeCTS?.Dispose();
         }
     }
