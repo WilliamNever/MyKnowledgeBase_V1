@@ -1,7 +1,5 @@
 ﻿using Microsoft.Extensions.Caching.Memory;
 using Net6Test.Models;
-using Net6Test.Services;
-using Net6Test.StaticUtilities;
 using Net6Test.TestGroups;
 using Newtonsoft.Json;
 using StandardLibrary.Helpers;
@@ -11,6 +9,28 @@ namespace Net6Test.TestEntrances
 {
     public class F3MainEntrance : EntranceBase
     {
+        public override async Task MainRunAsync()
+        {
+            //await ConversionTest.ConvertCheckTestAsync();
+
+            //await ThreadTasksTest.SemaphoreSlimWaitAsync_Test();
+
+            //CollectionListTest.DictionaryTest();
+
+            //await SemaphoreSlim_Test.SemaphoreSlim_MaxCount_Test();
+
+            //await ThreadTasksTest.TaskCompletionSource_Text();
+            //await ThreadTasksTest.TaskCancellationTokenRegistration_Test();
+            //await ThreadTasksTest.CancellationToken_Test();
+            await ThreadTasksTest.LinkCancellationToken_Test();
+
+            //await PooledTaskModelT_Test.Test_v1();
+            //await PooledTaskModelT_Test.Test_v2();
+            //await PooledTaskModelT_Test.YieldCollection_Test();
+
+
+            //await base.MainRunAsync();
+        }
         public override void MainRun()
         {
             //InitialTest().Wait();
@@ -32,6 +52,7 @@ namespace Net6Test.TestEntrances
 
             //CollectionListTest.DictionaryExtensionsModel_Test().Wait();
             //CollectionListTest.NestListToExtraList_Test(provider).Wait();
+            //CollectionListTest.DictionaryTest();
 
 
             //RecordTest.Test1Async().Wait();
@@ -64,7 +85,7 @@ namespace Net6Test.TestEntrances
             //StringChangeTests.PathCombine();
             //StringChangeTests.StringTrimTest();
             //StringChangeTests.Regex_Replace_Test().Wait();
-            StringChangeTests.StringJoin_Test().Wait();
+            //StringChangeTests.StringJoin_Test().Wait();
             //StringChangeTests.FileNames_Test().Wait();
 
             //XMLSchemaTest.Test1().Wait();

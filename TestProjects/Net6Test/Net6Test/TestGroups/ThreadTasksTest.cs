@@ -1,4 +1,5 @@
-﻿using Net6Test.Models;
+﻿using Microsoft.Identity.Client;
+using Net6Test.Models;
 using StandardLibraryForDotNetX.FunctionalEntryModels;
 using System.Collections.Concurrent;
 
@@ -11,9 +12,10 @@ namespace Net6Test.TestGroups
             Action cb = () => { Console.WriteLine($"Infors"); };
             CancellationTokenSource cts = new CancellationTokenSource();
             var nCts = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
+            var ctrs = nCts.Token.Register(cb);
+            cts.Cancel();
 
-            //cts.Cancel();
-
+            //both invoke the next 2 lines, linked token source will be release
             nCts.Cancel();
             nCts.Dispose();
 
@@ -37,10 +39,11 @@ namespace Net6Test.TestGroups
                     await sl.WaitAsync();   //5 * 1000
                     await Task.Delay(5 * 1000);
                 }
-                catch (Exception ex) 
+                catch (Exception ex)
                 {
                 }
-                finally {
+                finally
+                {
                     try
                     {
                         if (sl.CurrentCount == 0)
@@ -49,7 +52,7 @@ namespace Net6Test.TestGroups
                             sl.Release(12);
                         }
                     }
-                    catch(Exception ex) 
+                    catch (Exception ex)
                     {
                         Console.WriteLine($"Error - {idx} - {sl.CurrentCount}");
                     }
@@ -64,8 +67,8 @@ namespace Net6Test.TestGroups
                 if (sli.CurrentCount < totalSliCount)
                     sli.Release();
             }
-            catch(Exception ex) 
-            { 
+            catch (Exception ex)
+            {
             }
             for (int i = 0; i < 10; i++)
             {
@@ -89,7 +92,8 @@ namespace Net6Test.TestGroups
             var tsk = Task.Run(async () =>
             {
                 var i = 1;
-                while (true) {
+                while (true)
+                {
                     Console.WriteLine($"1 - {i++}");
                     await Task.Delay(1000, ts.Token);
                     //Console.WriteLine("2");
@@ -99,16 +103,18 @@ namespace Net6Test.TestGroups
                     //await Task.Delay(1000, ts.Token);
                 }
             });
-            
-            try { 
+
+            try
+            {
                 //await Task.Delay(5000);
                 //ts.Cancel(true);//false
                 await tsk;
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
             }
-            try {
+            try
+            {
                 //ts = new(10 * 1000);
                 var tsk1 = Task.Run(async () =>
                 {
@@ -130,7 +136,7 @@ namespace Net6Test.TestGroups
                 });
                 await tsk1;
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
             }
         }
@@ -222,7 +228,7 @@ namespace Net6Test.TestGroups
             {
             }
             catch (Exception ex) when (ex.InnerException != null)
-            { 
+            {
             }
             catch (Exception ex)
             {
@@ -360,15 +366,16 @@ namespace Net6Test.TestGroups
             CancellationTokenSource ts = new CancellationTokenSource();
             var sl = new ManualResetEventSlim(false);
 
-            _ = Task.Run(async () => { 
-                await Task.Delay(5000); 
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(5000);
                 try
                 {
                     //Console.WriteLine($"To cancel token");
                     sl.Set();
                     //ts.Cancel();
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                 }
             });
@@ -380,7 +387,8 @@ namespace Net6Test.TestGroups
             catch (Exception ex)
             {
             }
-            finally {
+            finally
+            {
                 sl.Reset();
             }
 
@@ -404,7 +412,8 @@ namespace Net6Test.TestGroups
                 Sids.Enqueue($"Queue - {i}");
             }
 
-            _ = Task.Run(async () => {
+            _ = Task.Run(async () =>
+            {
                 await Task.Delay(10000);
                 for (int i = 0; i < 10; i++)
                 {
@@ -431,7 +440,7 @@ namespace Net6Test.TestGroups
             {
                 sl.Wait(ts.Token);
                 Console.WriteLine($"Starting......");
-                
+
                 var ccout = bags.Count;
                 if (ccout < totalTasks)
                 {
@@ -602,8 +611,8 @@ namespace Net6Test.TestGroups
                 var lst2 = bag.GetConsumingEnumerable(tokenSource.Token).ToList();
             }
             catch (Exception ex)
-            { 
-                Console.WriteLine(ex.ToString()); 
+            {
+                Console.WriteLine(ex.ToString());
             }
         }
 
@@ -743,11 +752,13 @@ namespace Net6Test.TestGroups
         public async static Task ContinueWith_Test()
         {
             var tsk = Task.Run(() => { return 1; });
-            var x = await await tsk.ContinueWith( tsk => { throw new Exception("No Name"); return tsk.Result; })
-                .ContinueWith( tsk => {
+            var x = await await tsk.ContinueWith(tsk => { throw new Exception("No Name"); return tsk.Result; })
+                .ContinueWith(tsk =>
+                {
                     //throw new Exception("Second No Name");
                 }, TaskContinuationOptions.OnlyOnFaulted)
-                .ContinueWith(async tsk => {
+                .ContinueWith(async tsk =>
+                {
                     try
                     {
                         await tsk;
@@ -758,8 +769,9 @@ namespace Net6Test.TestGroups
                         return 3;
                     }
                 })
-                .ContinueWith(async tsk => { 
-                    return await await tsk; 
+                .ContinueWith(async tsk =>
+                {
+                    return await await tsk;
                 });
             await Console.Out.WriteLineAsync($"return value: {x}");
         }
@@ -767,7 +779,8 @@ namespace Net6Test.TestGroups
         public async static Task Task_SemaphoreSlim_Test()
         {
             SemaphoreSlim ss = new SemaphoreSlim(0);
-            Func<Task> func = async () => {
+            Func<Task> func = async () =>
+            {
                 await ss.WaitAsync();
                 Console.WriteLine($"Go End ------");
             };
@@ -831,7 +844,8 @@ namespace Net6Test.TestGroups
             var cs = new CancellationTokenSource(3 * 1000);
             var tksrc = new CancellationTokenSource();
             //tksrc.Cancel();
-            var tsk = Task.Run(async () => {
+            var tsk = Task.Run(async () =>
+            {
                 var i = 0;
                 while (true)
                 {
@@ -858,10 +872,11 @@ namespace Net6Test.TestGroups
             //ssl.Dispose();
             //ssl.Release();
             //ssl = new SemaphoreSlim(0);
-            var tsk = Task.Run(async () => { 
-                await Task.Delay(3_000); 
-                ssl.Dispose(); 
-                Console.WriteLine($"out delay"); 
+            var tsk = Task.Run(async () =>
+            {
+                await Task.Delay(3_000);
+                ssl.Dispose();
+                Console.WriteLine($"out delay");
             });
             bool info = ssl.Wait(10_000);
             await tsk;
@@ -876,7 +891,8 @@ namespace Net6Test.TestGroups
             await sle.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
             //await sle.AWaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
 
-            var tsk = Task.Run(async () => {
+            var tsk = Task.Run(async () =>
+            {
                 Console.WriteLine($"Enter Sub Task OutPut - {DateTime.Now}");
                 await sle.WaitAsync(TimeSpan.FromSeconds(15), CancellationToken.None);
                 //await sle.AWaitAsync(TimeSpan.FromSeconds(15), CancellationToken.None);
@@ -908,6 +924,13 @@ namespace Net6Test.TestGroups
         }
         public async static Task TaskCompletionSource_Text()
         {
+            var ts = new CancellationTokenSource();
+            var nts = ts;
+            var tk = ts.Token;
+            ts.Cancel();
+
+            ts = new CancellationTokenSource();
+            var ntk = ts.Token;
             /*
              * There are some differences from the options of TaskCreationOptions.
              * Please choose the right one in using.
@@ -918,37 +941,170 @@ namespace Net6Test.TestGroups
                 //TaskCreationOptions.AttachedToParent
                 );
 
-            _ = Task.Run(async () => {
-                Console.WriteLine($"Enter delay - {DateTime.Now}");
-                await Task.Delay(3000); 
-                Console.WriteLine($"Exit delay - {DateTime.Now}");
-                startSignal.TrySetResult(false);
-                Console.WriteLine($"Exit delay - 1 - {DateTime.Now}");
+
+            //try
+            //{
+            //    startSignal.SetCanceled();
+            //}
+            //catch (Exception ex)
+            //{ 
+            //}
+
+            var IsSet = startSignal.TrySetResult(false);
+            await Task.Run(async () =>
+            {
+                Console.WriteLine($"Pre-Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
             });
-            var shouldRun = await startSignal.Task.ConfigureAwait(false);
-            Console.WriteLine($"Enter in {shouldRun} - {DateTime.Now}");
+
+
+
+            //IsSet = startSignal.TrySetResult(false);
+            //IsSet = startSignal.TrySetResult(false);
+            //startSignal = new TaskCompletionSource<bool>(
+            //    TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var Re_IsSet = startSignal.TrySetResult(true);
+
+            var ix = 5;
+
+            _ = Task.Run(async () =>
+            {
+                Console.WriteLine($"Enter delay - {DateTime.Now}");
+                for (var i = 0; i < ix; i++)
+                {
+                    await Task.Delay(1000);
+                    Console.WriteLine($"In Delay Loop - {i}");
+                }
+                Console.WriteLine($"Exit delay - {DateTime.Now}");
+                var IsSet = startSignal.TrySetResult(false);
+                Console.WriteLine($"Exit delay - {IsSet} - {DateTime.Now}");
+            });
+            var ts1 = Task.Run(async () =>
+            {
+                Console.WriteLine($"Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Enter 1 in {shouldRun} - {DateTime.Now}");
+            });
+            var ts2 = Task.Run(async () =>
+            {
+                Console.WriteLine($"Enter main2 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"Enter 2 in {shouldRun} - {DateTime.Now}");
+            });
+
+            await Task.WhenAll(ts1, ts2);
         }
 
-        
+
         public static async Task TaskCancellationTokenRegistration_Test()
         {
             CancellationTokenRegistration rgis1;
             CancellationTokenRegistration rgis = new CancellationTokenRegistration();
-            var act = () => { Console.WriteLine($"Cancel called."); rgis.Dispose(); };
-            var act1 = () => { Console.WriteLine($"Cancel called 1."); rgis.Dispose(); };
+            var act = () => { Console.WriteLine($"Cancel called."); /*rgis.Dispose();*/ };
+            var act1 = () => { Console.WriteLine($"Cancel called 1."); /*rgis.Dispose();*/ };
             var tks = new CancellationTokenSource();
 
             rgis = tks.Token.Register(act);
-            rgis1 = tks.Token.Register(act);
+            rgis1 = tks.Token.Register(act1);
             Console.WriteLine($"Cancel is in calling.");
             tks.Cancel();
             var unReg = rgis.Unregister();
-            var unReg1 = rgis.Unregister();
+            var unReg1 = rgis1.Unregister();
             rgis.Dispose();
             var tks1 = new CancellationTokenSource();
             rgis = tks1.Token.Register(act1);
             tks1.Cancel();
             //rgis.Dispose();
+        }
+
+        public static async Task SemaphoreSlimWaitAsync_Test()
+        {
+            SemaphoreSlim sl = new SemaphoreSlim(1);
+
+            var ent1 = await sl.WaitAsync(TimeSpan.FromSeconds(5));
+            Console.WriteLine($"Enter 1");
+            var ent2 = await sl.WaitAsync(TimeSpan.FromSeconds(5));
+            Console.WriteLine($"Enter 2");
+
+            Console.WriteLine($"Exit SemaphoreSlim Test");
+        }
+
+        public static async Task LinkCancellationToken_Test()
+        {
+            ConcurrentQueue<LnkCTSTestModel> ques = new ConcurrentQueue<LnkCTSTestModel>();
+            var tsk = Task.Run(async () =>
+            {
+                while (true)
+                {
+                    await Task.Delay(150);
+                    ques.TryDequeue(out var _);
+                }
+            });
+
+            CancellationTokenSource ts = new CancellationTokenSource();
+            int i = 0;
+            int countCeilling = 1000;
+            int counter = 0;
+            while (true)
+            {
+                var lnkt = new LnkCTSTestModel(ts.Token);
+                await Task.Delay(10);
+                lnkt.Dispose();
+                if (i > 10)
+                {
+                    ts.Cancel();
+                    break;
+                }
+                ques.Enqueue(lnkt);
+                if (counter > 1000)
+                {
+                    counter = 0;
+                    await Task.Delay(TimeSpan.FromMinutes(2.5));
+                }
+                counter++;
+            }
+        }
+    }
+
+    public class LnkCTSTestModel : IDisposable, IAsyncDisposable
+    {
+        private CancellationTokenSource _lnkTs;
+        private Task Tsk;
+        public LnkCTSTestModel(CancellationToken token)
+        {
+            _lnkTs = CancellationTokenSource.CreateLinkedTokenSource(token);
+            Tsk = Task.Run(async () => { 
+                token.ThrowIfCancellationRequested(); 
+                await Task.Delay(100); }, token);
+        }
+
+        public void Dispose()
+        {
+            /*
+             * Clear() or DisposeAsync().AsTask().GetAwaiter().GetResult();
+             * 
+             * Clear() is common Dispose without confirmimg if the working task is Completed.
+             * DisposeAsync() is confirming the working task is Completed.
+             */
+            Clear();
+            //DisposeAsync().AsTask().GetAwaiter().GetResult();
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            Clear();
+            return new ValueTask(Tsk);
+        }
+
+        private void Clear()
+        {
+            _lnkTs.Cancel();
+            /*
+             * Linked CancellationTokenSource must be Dispose or it is probable to cause memory leak.
+             */
+            _lnkTs.Dispose();
         }
     }
 }
