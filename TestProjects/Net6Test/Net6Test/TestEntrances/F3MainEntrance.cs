@@ -22,11 +22,13 @@ namespace Net6Test.TestEntrances
             //await ThreadTasksTest.TaskCompletionSource_Text();
             //await ThreadTasksTest.TaskCancellationTokenRegistration_Test();
             //await ThreadTasksTest.CancellationToken_Test();
-            await ThreadTasksTest.LinkCancellationToken_Test();
+            //await ThreadTasksTest.LinkCancellationToken_Test();
 
             //await PooledTaskModelT_Test.Test_v1();
             //await PooledTaskModelT_Test.Test_v2();
             //await PooledTaskModelT_Test.YieldCollection_Test();
+
+            await CollectionListTest.HashSet_Test();
 
 
             //await base.MainRunAsync();

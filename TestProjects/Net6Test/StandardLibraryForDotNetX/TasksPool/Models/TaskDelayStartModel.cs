@@ -2,6 +2,7 @@
 {
     public class TaskDelayStartModel<T> : IDisposable
     {
+        private readonly object _lock = new object();
         private CancellationTokenRegistration _stpRegistration;
         private CancellationTokenSource _childtokenSource;
         private TaskCompletionSource<TaskParameter<T>?> _taskCompletion;
@@ -24,9 +25,13 @@
                 _taskCompletion.TrySetResult(null);
             }
         }
-        public Task Task { get { return _Task; } }
+        public Task Task { get { lock (_lock) { return _Task; } } }
         public void CreateWorking(Func<TaskCompletionSource<TaskParameter<T>?>, CancellationToken, Task> func)
-            => _Task = func.Invoke(_taskCompletion, _childtokenSource.Token);
+        {
+            lock (_lock) { 
+                _Task = func.Invoke(_taskCompletion, _childtokenSource.Token);
+            }
+        }
 
         public bool ToProcess(TaskParameter<T> val)
         {
