@@ -950,14 +950,39 @@ namespace Net6Test.TestGroups
             //{ 
             //}
 
-            var IsSet = startSignal.TrySetResult(false);
-            await Task.Run(async () =>
+            var t1 = Task.Run(async () =>
             {
-                Console.WriteLine($"Pre-Enter main1 delay - {DateTime.Now}");
+                Console.WriteLine($"t1 - Pre-Enter main1 delay - {DateTime.Now}");
                 var shouldRun = await startSignal.Task.ConfigureAwait(false);
-                Console.WriteLine($"Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+                Console.WriteLine($"t1 - Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+                return 1;
             });
-
+            var t2 = Task.Run(async () =>
+            {
+                Console.WriteLine($"t2 - Pre-Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"t2 - Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+                return 2;
+            });
+            var t3 = Task.Run(async () =>
+            {
+                Console.WriteLine($"t3 - Pre-Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"t3 - Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+                return 3;
+            });
+            var t4 = Task.Run(async () =>
+            {
+                Console.WriteLine($"t4 - Pre-Enter main1 delay - {DateTime.Now}");
+                var shouldRun = await startSignal.Task.ConfigureAwait(false);
+                Console.WriteLine($"t4 - Pre-Enter 1 in {shouldRun} - {DateTime.Now}");
+                return 4;
+            });
+            var IsSet = startSignal.TrySetResult(false);
+            await Task.WhenAll(new List<Task>());
+            var ints = await Task.WhenAll(t1, t2, t3);
+            var idints = await Task.WhenAll(t1, t2, t3, t4);
+            Console.WriteLine();
 
 
             //IsSet = startSignal.TrySetResult(false);
@@ -969,7 +994,10 @@ namespace Net6Test.TestGroups
 
             var ix = 5;
 
-            _ = Task.Run(async () =>
+            startSignal = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var tsSet = Task.Run(async () =>
             {
                 Console.WriteLine($"Enter delay - {DateTime.Now}");
                 for (var i = 0; i < ix; i++)
@@ -978,9 +1006,11 @@ namespace Net6Test.TestGroups
                     Console.WriteLine($"In Delay Loop - {i}");
                 }
                 Console.WriteLine($"Exit delay - {DateTime.Now}");
-                var IsSet = startSignal.TrySetResult(false);
-                Console.WriteLine($"Exit delay - {IsSet} - {DateTime.Now}");
+                var IsInSet = startSignal.TrySetResult(true);
+                Console.WriteLine($"Exit delay - {IsInSet} - {DateTime.Now}");
             });
+
+            //await tsSet;
             var ts1 = Task.Run(async () =>
             {
                 Console.WriteLine($"Enter main1 delay - {DateTime.Now}");
@@ -993,7 +1023,7 @@ namespace Net6Test.TestGroups
                 var shouldRun = await startSignal.Task.ConfigureAwait(false);
                 Console.WriteLine($"Enter 2 in {shouldRun} - {DateTime.Now}");
             });
-
+            //await tsSet;
             await Task.WhenAll(ts1, ts2);
         }
 
