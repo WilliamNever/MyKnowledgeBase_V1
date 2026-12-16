@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using Quartz.Logging;
 using StandardLibraryForDotNetX.TasksPool.Models;
 using System.Collections.Concurrent;
 
@@ -8,10 +9,10 @@ namespace Net6Test.TestGroups
     {
         public static async Task Test_v1()
         {
-            List<PledWrokTsk> workers = new List<PledWrokTsk>();
+            List<PledWorkTsk> workers = new List<PledWorkTsk>();
             for (int i = 0; i < 5; i++)
             {
-                workers.Add(new PledWrokTsk(new ILogger()));
+                workers.Add(new PledWorkTsk(new Logger<PledWorkTsk>()));
             }
 
             var cs = new CancellationTokenSource();
@@ -21,7 +22,7 @@ namespace Net6Test.TestGroups
             }
             for (int i = 0; i < 10; i++)
             {
-                PledWrokTsk.AddSeeds(new List<string> { i.ToString() });
+                PledWorkTsk.AddSeeds(new List<string> { i.ToString() });
             }
             foreach (var worker in workers)
             {
@@ -31,7 +32,7 @@ namespace Net6Test.TestGroups
             Console.WriteLine($"Again start");
             for (int i = 0; i < 10; i++)
             {
-                PledWrokTsk.AddSeeds(new List<string> { $"I - {i.ToString()}" });
+                PledWorkTsk.AddSeeds(new List<string> { $"I - {i.ToString()}" });
             }
             foreach (var worker in workers)
             {
@@ -85,12 +86,12 @@ namespace Net6Test.TestGroups
         public static async Task Test_v2()
         {
             var cs = new CancellationTokenSource();
-            var worker = new PledWrokTsk(new ILogger());
+            var worker = new PledWorkTsk(new Logger<PledWorkTsk>());
             var rsl = await worker.SetupAsync(cs.Token);
 
             for (int i = 0; i < 10; i++)
             {
-                PledWrokTsk.AddSeeds(new List<string> { i.ToString() });
+                PledWorkTsk.AddSeeds(new List<string> { i.ToString() });
             }
             worker.ToWork();
             
@@ -98,11 +99,31 @@ namespace Net6Test.TestGroups
             await Task.Delay(10 * 1000);
             cs.Cancel();
         }
+
+        public static async Task InheritProperties_Test()
+        {
+            var worker = new PledWorkTsk(new Logger<PledWorkTsk>());
+            var workerEx = new PledWorkTskEx(new Logger<PledWorkTskEx>());
+            var secWorker = new SecExPledWork(new Logger<SecExPledWork>());
+
+            PledWorkTsk.AddSeed("1");
+            PledWorkTskEx.AddSeed("2");
+            SecExPledWork.AddSeed("3");
+
+            PooledTaskModel_SeparateChildrenTasks<string, PledWorkTsk>.AddSeed("4");
+        }
     }
 
-    public class PledWrokTsk : PooledTaskModel_SeparateChildrenTasks<string, PledWrokTsk>
+    public class SecExPledWork : PledWorkTsk
     {
-        public PledWrokTsk(ILogger<PledWrokTsk> logger) : base(logger)
+        public SecExPledWork(ILogger<SecExPledWork> logger) : base(logger)
+        {
+        }
+    }
+
+    public class PledWorkTskEx : PooledTaskModel_SeparateChildrenTasks<string, PledWorkTskEx>
+    {
+        public PledWorkTskEx(ILogger<PledWorkTskEx> logger) : base(logger)
         {
         }
 
@@ -115,19 +136,35 @@ namespace Net6Test.TestGroups
             Console.WriteLine($"Exit #{Id}");
         }
     }
-    public class ILogger : ILogger<PledWrokTsk>
+    public class PledWorkTsk : PooledTaskModel_SeparateChildrenTasks<string, PledWorkTsk>
+    {
+        public PledWorkTsk(ILogger<PledWorkTsk> logger) : base(logger)
+        {
+        }
+
+        protected override async Task WorkingProcessAsync(string seed, CancellationToken token)
+        {
+            Console.WriteLine($"Enter #{Id}");
+            await Task.Delay(10 * 1000, token);
+            token.ThrowIfCancellationRequested();
+            Console.WriteLine($"Seed - {seed} - {DateTime.Now}");
+            Console.WriteLine($"Exit #{Id}");
+        }
+    }
+    public class Logger<T> : ILogger<T>
     {
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull
         {
             return null;
         }
 
-        public bool IsEnabled(LogLevel logLevel)
+
+        public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel logLevel)
         {
             return true;
         }
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        public void Log<TState>(Microsoft.Extensions.Logging.LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
         {
         }
     }

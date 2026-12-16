@@ -28,7 +28,7 @@ namespace StandardLibraryForDotNetX.TasksPool
             /*
              * cannot use -
              *      using var scope = _serviceFactory.RefreshProviderScope();
-             * when scope is disposed, it will dispose all the services that comes from the scope.
+             * when scope is disposed, it will dispose all the services that come from the scope.
              */
             var scope = _serviceFactory.RefreshProviderScope();
             var provider = scope.ServiceProvider;
