@@ -100,7 +100,7 @@ namespace Net6Test.TestGroups
         }
     }
 
-    public class PledWrokTsk : PooledTaskModel_SeparateChildrenTasks<string>
+    public class PledWrokTsk : PooledTaskModel_SeparateChildrenTasks<string, PledWrokTsk>
     {
         public PledWrokTsk(ILogger<PledWrokTsk> logger) : base(logger)
         {

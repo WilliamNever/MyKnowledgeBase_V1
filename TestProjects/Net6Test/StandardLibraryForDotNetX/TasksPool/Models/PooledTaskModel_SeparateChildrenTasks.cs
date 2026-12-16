@@ -3,14 +3,15 @@ using System.Collections.Concurrent;
 
 namespace StandardLibraryForDotNetX.TasksPool.Models
 {
-    public abstract class PooledTaskModel_SeparateChildrenTasks<T> : IDisposable
+    public abstract class PooledTaskModel_SeparateChildrenTasks<T, TP> : IDisposable
+        where TP : PooledTaskModel_SeparateChildrenTasks<T, TP>
     {
         private readonly object _locker = new object();
-        private readonly Guid _id = Guid.NewGuid();
+        protected readonly Guid _id = Guid.NewGuid();
         public Guid Id { get => _id; }
         private ThreadStatus _WorkingStatus = ThreadStatus.None;
         public ThreadStatus WorkingStatus { get { lock (_locker) { return _WorkingStatus; } } }
-        private readonly ILogger _logger;
+        protected readonly ILogger<TP> _logger;
         private readonly SemaphoreSlim _slim = new SemaphoreSlim(0, 1);
 
         private readonly static ConcurrentQueue<T> Seeds = new ConcurrentQueue<T>();
@@ -19,7 +20,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         private CancellationTokenSource? DistributeCTS;
         public Task? WorkingTask { get { lock (_locker) { return DistributeTask; } } }
 
-        public PooledTaskModel_SeparateChildrenTasks(ILogger<PooledTaskModel_SeparateChildrenTasks<T>> logger)
+        public PooledTaskModel_SeparateChildrenTasks(ILogger<TP> logger)
         {
             _logger = logger;
         }
@@ -31,6 +32,11 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                 Seeds.Enqueue(seed);
             }
         }
+        public static void AddSeed(T seed)
+        {
+            Seeds.Enqueue(seed);
+        }
+
         public virtual void ToWork()
         {
             try
@@ -43,7 +49,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             }
         }
 
-        public async Task<bool> SetupAsync(CancellationToken token = default)
+        public virtual async Task<bool> SetupAsync(CancellationToken token = default)
         {
             lock (_locker)
             {
@@ -57,8 +63,8 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                 DistributeTask = Task.Run(() => DistributeAsync(workerToken), token);
                 _WorkingStatus = ThreadStatus.InProgress;
                 DistributeCTS.Token.Register(() => ToReleaseSources());
-                return true;
             }
+            return await Task.FromResult(true);
         }
 		
 		protected virtual void ToReleaseSources()
