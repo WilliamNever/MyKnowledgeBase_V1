@@ -89,15 +89,18 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
                     {
                         await _slim.WaitAsync(TimeSpan.FromMinutes(5), token);
                     }
-                    token.ThrowIfCancellationRequested();
+                    else
+                    {
+                        token.ThrowIfCancellationRequested();
 
-                    await Parallel.ForEachAsync(GetSeedsAsyncEnumer(Seeds),
-                        new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token }
-                        , async (seed, pToken) =>
-                        {
-                            await WorkingProcessAsync(seed, pToken).ConfigureAwait(false);
-                            await ValueTask.CompletedTask;
-                        }).ConfigureAwait(false);
+                        await Parallel.ForEachAsync(GetSeedsAsyncEnumer(Seeds),
+                            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = token }
+                            , async (seed, pToken) =>
+                            {
+                                await WorkingProcessAsync(seed, pToken).ConfigureAwait(false);
+                                await ValueTask.CompletedTask;
+                            }).ConfigureAwait(false);
+                    }
                 }
                 catch (Exception ex)
                 {
