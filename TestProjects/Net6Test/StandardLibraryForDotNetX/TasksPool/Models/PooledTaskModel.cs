@@ -105,7 +105,10 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         }
         private void Clear()
         {
-            DistributeCTS?.Cancel();
+            if (DistributeCTS != null && !DistributeCTS.IsCancellationRequested)
+            {
+                DistributeCTS.Cancel();
+            }
             /*
              * Linked CancellationTokenSource must be Dispose or it is probable to cause memory leak.
              */
