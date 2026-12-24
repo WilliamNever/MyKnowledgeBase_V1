@@ -27,11 +27,13 @@ namespace Net6Test.TestEntrances
             //await PooledTaskModelT_Test.Test_v1();
             //await PooledTaskModelT_Test.Test_v2();
             //await PooledTaskModelT_Test.YieldCollection_Test();
-            await PooledTaskModelT_Test.InheritProperties_Test();
+            //await PooledTaskModelT_Test.InheritProperties_Test();
 
             //await CollectionListTest.HashSet_Test();
 
             //await ParallelThreadTests.ForeachAsyncTest_V1();
+
+            await FileStream_Test.FileWrite_Test();
 
 
             //await base.MainRunAsync();
