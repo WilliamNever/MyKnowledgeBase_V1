@@ -5,7 +5,7 @@ namespace StandardLibraryForDotNetX.TasksPool
     public interface ITaskStepJob<T> where T : WorkingDomainModel
     {
         ITaskStepJob<T>? NextStepJob { get; set; }
-        void SetNext(ITaskStepJob<T> nextStepJob);
+        ITaskStepJob<T> SetNext(ITaskStepJob<T> nextStepJob);
         void ToWork();
         void AddNewSeed(T seed);
         Task<List<T>> RegisterPreHandlingSeeds(IEnumerable<T>? preWorkingResults = null);

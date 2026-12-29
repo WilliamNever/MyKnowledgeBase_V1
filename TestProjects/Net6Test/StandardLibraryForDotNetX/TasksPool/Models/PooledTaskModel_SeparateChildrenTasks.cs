@@ -3,8 +3,13 @@ using System.Collections.Concurrent;
 
 namespace StandardLibraryForDotNetX.TasksPool.Models
 {
+    /// <summary>
+    /// 
+    /// </summary>
+    /// <typeparam name="T">the domain Model / Seed model</typeparam>
+    /// <typeparam name="TP">the accute implement model</typeparam>
     public abstract class PooledTaskModel_SeparateChildrenTasks<T, TP> : IDisposable
-        where TP : PooledTaskModel_SeparateChildrenTasks<T, TP>
+        //where TP : PooledTaskModel_SeparateChildrenTasks<T, TP>
     {
         private readonly object _locker = new object();
         protected readonly Guid _id = Guid.NewGuid();

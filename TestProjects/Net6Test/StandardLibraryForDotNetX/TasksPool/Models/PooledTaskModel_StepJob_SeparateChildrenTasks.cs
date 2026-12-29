@@ -2,11 +2,12 @@
 
 namespace StandardLibraryForDotNetX.TasksPool.Models
 {
-    public abstract class PooledTaskModel_StepJob_SeparateChildrenTasks<T, TP>
-        : PooledTaskModel_SeparateChildrenTasks<T, TP> where TP : PooledTaskModel_StepJob_SeparateChildrenTasks<T, TP>
+    public abstract class PooledTaskModel_StepJob_SeparateChildrenTasks<T>
+        : PooledTaskModel_SeparateChildrenTasks<T, PooledTaskModel_StepJob_SeparateChildrenTasks<T>> //where TP : PooledTaskModel_SeparateChildrenTasks<T, TP>
         , ITaskStepJob<T> where T : WorkingDomainModel
     {
-        public PooledTaskModel_StepJob_SeparateChildrenTasks(ILogger<TP> logger) : base(logger)
+        public PooledTaskModel_StepJob_SeparateChildrenTasks(
+            ILogger<PooledTaskModel_StepJob_SeparateChildrenTasks<T>> logger) : base(logger)
         {
         }
 
@@ -27,9 +28,15 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             throw new NotImplementedException();
         }
 
-        public void SetNext(ITaskStepJob<T> nextStepJob)
+        protected override Task WorkingProcessAsync(T seed, CancellationToken token)
         {
             throw new NotImplementedException();
+        }
+
+        public ITaskStepJob<T> SetNext(ITaskStepJob<T> nextStepJob)
+        {
+            NextStepJob = nextStepJob;
+            return NextStepJob;
         }
     }
 }
