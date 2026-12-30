@@ -33,7 +33,10 @@ namespace Net6Test.TestEntrances
 
             //await ParallelThreadTests.ForeachAsyncTest_V1();
 
-            await FileStream_Test.FileWrite_Test();
+            //await FileStream_Test.FileWrite_Test();
+
+
+            await Inherit_Tests.TemplateInherit_V1();
 
 
             //await base.MainRunAsync();

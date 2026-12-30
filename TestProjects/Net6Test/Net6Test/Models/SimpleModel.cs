@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace Net6Test.Models
+﻿namespace Net6Test.Models
 {
     public class SimpleModel
     {
@@ -19,5 +13,9 @@ namespace Net6Test.Models
         public int Id { get; set; }
         public string Key {  get; set; }
         public int Attemp { get; set; } = 1;
+        public override string ToString()
+        {
+            return $"{Id} - {Key} - {Attemp}";
+        }
     }
 }
