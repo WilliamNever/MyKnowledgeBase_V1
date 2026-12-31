@@ -8,6 +8,9 @@ namespace Net6Test.TestGroups
     {
         public static async Task FileWrite_Test()
         {
+            var dirtry = @"D:\DLUPLTestFolders\CNOFeed\DDIItemConfiguratorService\Backup";
+            var flst = Directory.GetFiles(dirtry,".xml");
+
             var sourcePath = @"D:\Temp\DDIItemConfigurationService\ACTB1.xml";
             var sourcePath1 = @"D:\Temp\DDIItemConfigurationService";
             var exists = File.Exists(sourcePath1);

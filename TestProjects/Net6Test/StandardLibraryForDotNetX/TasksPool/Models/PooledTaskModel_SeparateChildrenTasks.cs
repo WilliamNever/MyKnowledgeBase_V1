@@ -17,9 +17,9 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         private ThreadStatus _WorkingStatus = ThreadStatus.None;
         public ThreadStatus WorkingStatus { get { lock (_locker) { return _WorkingStatus; } } }
         protected readonly ILogger<TP> _logger;
-        private readonly SemaphoreSlim _slim = new SemaphoreSlim(0, 1);
+        protected readonly SemaphoreSlim _slim = new SemaphoreSlim(0, 1);
 
-        private readonly static ConcurrentQueue<T> Seeds = new ConcurrentQueue<T>();
+        protected readonly static ConcurrentQueue<T> Seeds = new ConcurrentQueue<T>();
         public static bool IfSeedsCleared { get => Seeds.IsEmpty; }
         private Task? DistributeTask;
         private CancellationTokenSource? DistributeCTS;
@@ -76,7 +76,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
         {
         }
 
-        private static async IAsyncEnumerable<T> GetSeedsAsyncEnumer(ConcurrentQueue<T> seedModels)
+        protected static async IAsyncEnumerable<T> GetSeedsAsyncEnumer(ConcurrentQueue<T> seedModels)
         {
             while (seedModels.TryDequeue(out var result))
             {
@@ -84,7 +84,7 @@ namespace StandardLibraryForDotNetX.TasksPool.Models
             }
         }
 
-        private async Task DistributeAsync(CancellationToken token)
+        protected virtual async Task DistributeAsync(CancellationToken token)
         {
             while (!token.IsCancellationRequested)
             {
